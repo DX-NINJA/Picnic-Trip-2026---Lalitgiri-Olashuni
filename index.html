@@ -508,47 +508,47 @@
 
     const PER_PERSON_FEE = 800;
     // Code mein member ya menu list badlein to ye number badhayein
-    const DATA_VERSION = 4;
+    const DATA_VERSION = 1797407137598;
     const MASTER_PIN = "2026";
     const STORAGE_KEY = "lalitgiri_picnic_2026_v1";
 
     const DEFAULT_MEMBERS = [
-      { id: 1, name: "ITISHRE NAYAK", group: "Confirmed List", paid: 800 },
-      { id: 2, name: "RACHITARANI MAHARANA", group: "Confirmed List", paid: 800 },
-      { id: 3, name: "DAITARY MISHRA", group: "Confirmed List", paid: 800 },
-      { id: 4, name: "PRASANT DAS", group: "Confirmed List", paid: 800 },
-      { id: 5, name: "GIRISH MAHARANA", group: "Confirmed List", paid: 800 },
-      { id: 6, name: "NRUSINGH CHARAN ROUT", group: "Confirmed List", paid: 800 },
-      { id: 7, name: "JYOTIRMAYEE DASH", group: "Confirmed List", paid: 800 },
-      { id: 8, name: "NAROTTAM PRADHAN", group: "Confirmed List", paid: 800 },
-      { id: 9, name: "BIKASH PANDA", group: "Confirmed List", paid: 800 },
-      { id: 10, name: "PUSPANJALI BARIK", group: "Confirmed List", paid: 800 },
-      { id: 11, name: "TANUSHREE OJHA", group: "Confirmed List", paid: 800 },
-      { id: 12, name: "SAMBIT MISHRA", group: "Confirmed List", paid: 800 },
-      { id: 13, name: "SONALI SUBHADARSHINI PRADHAN", group: "Confirmed List", paid: 800 },
-      { id: 14, name: "ABHAY PRADHAN", group: "Confirmed List", paid: 1000 },
-      { id: 15, name: "DEBANSHU MOHAPATRA", group: "Confirmed List", paid: 800 },
-      { id: 16, name: "ASHRIBAD SAHOO", group: "Confirmed List", paid: 800 },
-      { id: 17, name: "BIBHU PRASAD BARIK", group: "Confirmed List", paid: 800 },
-      { id: 18, name: "HIMANSHU ROUT", group: "Confirmed List", paid: 800 },
-      { id: 19, name: "TARA PRASAD MOHANTY", group: "Confirmed List", paid: 800 },
-      { id: 20, name: "SWARNAPRVA PRADHAN", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 21, name: "HEMANT BARIK", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 22, name: "SONALI RATH", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 23, name: "SASMITA JENA", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 24, name: "KISHOR DAS", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 25, name: "MANORANJAN ROUL", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 26, name: "AMARENDRA PARIDA", group: "Pending Staff From Delay Payment", paid: 0 },
-      { id: 27, name: "ASHUTOSH ROUT", group: "Pending Staff From Delay Payment", paid: 0 }
+      {"id":1,"name":"ITISHRE NAYAK","group":"Confirmed List","paid":800,"food":"veg"},
+      {"id":2,"name":"RACHITARANI MAHARANA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":3,"name":"DAITARY MISHRA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":4,"name":"PRASANT DAS","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":5,"name":"GIRISH MAHARANA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":6,"name":"NRUSINGH CHARAN ROUT","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":7,"name":"JYOTIRMAYEE DASH","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":8,"name":"NAROTTAM PRADHAN","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":9,"name":"BIKASH PANDA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":10,"name":"PUSPANJALI BARIK","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":11,"name":"TANUSHREE OJHA","group":"Confirmed List","paid":800,"food":"veg"},
+      {"id":12,"name":"SAMBIT MISHRA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":13,"name":"SONALI SUBHADARSHINI PRADHAN","group":"Confirmed List","paid":800,"food":"veg"},
+      {"id":14,"name":"ABHAY PRADHAN","group":"Confirmed List","paid":1000,"food":"nonveg"},
+      {"id":15,"name":"DEBANSHU MOHAPATRA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":16,"name":"ASHRIBAD SAHOO","group":"Confirmed List","paid":800,"food":"veg"},
+      {"id":17,"name":"BIBHU PRASAD BARIK","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":18,"name":"HIMANSHU ROUT","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":19,"name":"TARA PRASAD MOHANTY","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"id":20,"name":"SWARNAPRVA PRADHAN","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":21,"name":"HEMANT BARIK","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":22,"name":"SONALI RATH","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":23,"name":"SASMITA JENA","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":24,"name":"KISHOR DAS","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":25,"name":"MANORANJAN ROUL","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":26,"name":"AMARENDRA PARIDA","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
+      {"id":27,"name":"ASHUTOSH ROUT","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"}
     ];
 
     const DEFAULT_MENU = [
-      { id: "veg-starters", title: "Starters (Veg)", badge: "VEG", items: ["Veg Paneer Pakoda", "Kobi Pakoda"] },
-      { id: "nonveg-starters", title: "Starters (Non-Veg)", badge: "NON-VEG", items: ["Chicken Pakoda", "Fish Chilli"] },
-      { id: "main-veg", title: "Main Course (Veg)", badge: "VEG", items: ["Paneer Matar", "Mushroom Do Pyaza"] },
-      { id: "main-nonveg", title: "Main Course (Non-Veg)", badge: "NON-VEG", items: ["Mutton Kassa", "Crab Masala Fry", "Prawn Masala Fry"] },
-      { id: "rice-dal", title: "Rice, Dal & Accompaniments", badge: "SIDES", items: ["Jeera Rice", "Dal", "Veg Salad", "Papad"] },
-      { id: "beverages", title: "Beverages & Dessert", badge: "SWEET", items: ["Cold Drink", "Ice Cream (Optional)"] }
+      {"id":"veg-starters","title":"Starters (Veg)","badge":"VEG","items":["Veg Paneer Pakoda","Kobi Pakoda"]},
+      {"id":"nonveg-starters","title":"Starters (Non-Veg)","badge":"NON-VEG","items":["Chicken Pakoda","Fish Chilli"]},
+      {"id":"main-veg","title":"Main Course (Veg)","badge":"VEG","items":["Paneer Matar","Mushroom Do Pyaza"]},
+      {"id":"main-nonveg","title":"Main Course (Non-Veg)","badge":"NON-VEG","items":["Mutton Kassa","Crab Masala Fry","Prawn Masala Fry"]},
+      {"id":"rice-dal","title":"Rice, Dal & Accompaniments","badge":"SIDES","items":["Jeera Rice","Dal","Veg Salad","Papad"]},
+      {"id":"beverages","title":"Beverages & Dessert","badge":"SWEET","items":["Cold Drink(Optional)","Ice Cream (Optional)"]}
     ];
 
     let state = {
