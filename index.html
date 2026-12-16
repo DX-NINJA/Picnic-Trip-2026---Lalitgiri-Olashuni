@@ -500,55 +500,63 @@
   <!-- Application Logic & Optional Real-time Cloud Sync -->
   <script type="module">
     // Live sync ke liye Firebase web config aur admin email yahan daalein
-    const FIREBASE_CONFIG = null;
-    const ADMIN_EMAIL = "";
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDv_9h2mimo39NUjxrPhzfRahLfnauGSek",
+      authDomain: "picnic-trip-2026.firebaseapp.com",
+      projectId: "picnic-trip-2026",
+      storageBucket: "picnic-trip-2026.firebasestorage.app",
+      messagingSenderId: "234244283679",
+      appId: "1:234244283679:web:4470839193c158360da42a"
+    };
+    const ADMIN_EMAIL = "pasupatiintho@gmail.com";
     let auth = null, fb = null;
 
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+    const PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
     const PER_PERSON_FEE = 800;
     // Code mein member ya menu list badlein to ye number badhayein
-    const DATA_VERSION = 1797407137598;
+    const DATA_VERSION = 4;
     const MASTER_PIN = "2026";
     const STORAGE_KEY = "lalitgiri_picnic_2026_v1";
 
     const DEFAULT_MEMBERS = [
-      {"id":1,"name":"ITISHRE NAYAK","group":"Confirmed List","paid":800,"food":"veg"},
-      {"id":2,"name":"RACHITARANI MAHARANA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":3,"name":"DAITARY MISHRA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":4,"name":"PRASANT DAS","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":5,"name":"GIRISH MAHARANA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":6,"name":"NRUSINGH CHARAN ROUT","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":7,"name":"JYOTIRMAYEE DASH","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":8,"name":"NAROTTAM PRADHAN","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":9,"name":"BIKASH PANDA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":10,"name":"PUSPANJALI BARIK","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":11,"name":"TANUSHREE OJHA","group":"Confirmed List","paid":800,"food":"veg"},
-      {"id":12,"name":"SAMBIT MISHRA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":13,"name":"SONALI SUBHADARSHINI PRADHAN","group":"Confirmed List","paid":800,"food":"veg"},
-      {"id":14,"name":"ABHAY PRADHAN","group":"Confirmed List","paid":1000,"food":"nonveg"},
-      {"id":15,"name":"DEBANSHU MOHAPATRA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":16,"name":"ASHRIBAD SAHOO","group":"Confirmed List","paid":800,"food":"veg"},
-      {"id":17,"name":"BIBHU PRASAD BARIK","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":18,"name":"HIMANSHU ROUT","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":19,"name":"TARA PRASAD MOHANTY","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"id":20,"name":"SWARNAPRVA PRADHAN","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":21,"name":"HEMANT BARIK","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":22,"name":"SONALI RATH","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":23,"name":"SASMITA JENA","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":24,"name":"KISHOR DAS","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":25,"name":"MANORANJAN ROUL","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":26,"name":"AMARENDRA PARIDA","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"},
-      {"id":27,"name":"ASHUTOSH ROUT","group":"Pending Staff From Delay Payment","paid":0,"food":"nonveg"}
+      { id: 1, name: "ITISHRE NAYAK", group: "Confirmed List", paid: 800 },
+      { id: 2, name: "RACHITARANI MAHARANA", group: "Confirmed List", paid: 800 },
+      { id: 3, name: "DAITARY MISHRA", group: "Confirmed List", paid: 800 },
+      { id: 4, name: "PRASANT DAS", group: "Confirmed List", paid: 800 },
+      { id: 5, name: "GIRISH MAHARANA", group: "Confirmed List", paid: 800 },
+      { id: 6, name: "NRUSINGH CHARAN ROUT", group: "Confirmed List", paid: 800 },
+      { id: 7, name: "JYOTIRMAYEE DASH", group: "Confirmed List", paid: 800 },
+      { id: 8, name: "NAROTTAM PRADHAN", group: "Confirmed List", paid: 800 },
+      { id: 9, name: "BIKASH PANDA", group: "Confirmed List", paid: 800 },
+      { id: 10, name: "PUSPANJALI BARIK", group: "Confirmed List", paid: 800 },
+      { id: 11, name: "TANUSHREE OJHA", group: "Confirmed List", paid: 800 },
+      { id: 12, name: "SAMBIT MISHRA", group: "Confirmed List", paid: 800 },
+      { id: 13, name: "SONALI SUBHADARSHINI PRADHAN", group: "Confirmed List", paid: 800 },
+      { id: 14, name: "ABHAY PRADHAN", group: "Confirmed List", paid: 1000 },
+      { id: 15, name: "DEBANSHU MOHAPATRA", group: "Confirmed List", paid: 800 },
+      { id: 16, name: "ASHRIBAD SAHOO", group: "Confirmed List", paid: 800 },
+      { id: 17, name: "BIBHU PRASAD BARIK", group: "Confirmed List", paid: 800 },
+      { id: 18, name: "HIMANSHU ROUT", group: "Confirmed List", paid: 800 },
+      { id: 19, name: "TARA PRASAD MOHANTY", group: "Confirmed List", paid: 800 },
+      { id: 20, name: "SWARNAPRVA PRADHAN", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 21, name: "HEMANT BARIK", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 22, name: "SONALI RATH", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 23, name: "SASMITA JENA", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 24, name: "KISHOR DAS", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 25, name: "MANORANJAN ROUL", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 26, name: "AMARENDRA PARIDA", group: "Pending Staff From Delay Payment", paid: 0 },
+      { id: 27, name: "ASHUTOSH ROUT", group: "Pending Staff From Delay Payment", paid: 0 }
     ];
 
     const DEFAULT_MENU = [
-      {"id":"veg-starters","title":"Starters (Veg)","badge":"VEG","items":["Veg Paneer Pakoda","Kobi Pakoda"]},
-      {"id":"nonveg-starters","title":"Starters (Non-Veg)","badge":"NON-VEG","items":["Chicken Pakoda","Fish Chilli"]},
-      {"id":"main-veg","title":"Main Course (Veg)","badge":"VEG","items":["Paneer Matar","Mushroom Do Pyaza"]},
-      {"id":"main-nonveg","title":"Main Course (Non-Veg)","badge":"NON-VEG","items":["Mutton Kassa","Crab Masala Fry","Prawn Masala Fry"]},
-      {"id":"rice-dal","title":"Rice, Dal & Accompaniments","badge":"SIDES","items":["Jeera Rice","Dal","Veg Salad","Papad"]},
-      {"id":"beverages","title":"Beverages & Dessert","badge":"SWEET","items":["Cold Drink(Optional)","Ice Cream (Optional)"]}
+      { id: "veg-starters", title: "Starters (Veg)", badge: "VEG", items: ["Veg Paneer Pakoda", "Kobi Pakoda"] },
+      { id: "nonveg-starters", title: "Starters (Non-Veg)", badge: "NON-VEG", items: ["Chicken Pakoda", "Fish Chilli"] },
+      { id: "main-veg", title: "Main Course (Veg)", badge: "VEG", items: ["Paneer Matar", "Mushroom Do Pyaza"] },
+      { id: "main-nonveg", title: "Main Course (Non-Veg)", badge: "NON-VEG", items: ["Mutton Kassa", "Crab Masala Fry", "Prawn Masala Fry"] },
+      { id: "rice-dal", title: "Rice, Dal & Accompaniments", badge: "SIDES", items: ["Jeera Rice", "Dal", "Veg Salad", "Papad"] },
+      { id: "beverages", title: "Beverages & Dessert", badge: "SWEET", items: ["Cold Drink", "Ice Cream (Optional)"] }
     ];
 
     let state = {
@@ -779,6 +787,7 @@
                   </button>
                 </div>
               </div>
+              <button onclick="editName(${member.id})" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold">✏️ Naam</button>
               <button onclick="deleteMember(${member.id})" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">
                 Delete
               </button>
@@ -1098,12 +1107,26 @@
       await persistState(`${m.name} saved`);
     }
 
+    async function editName(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      const name = (prompt("Naya naam likhein", m.name) || "").trim();
+      if (!name || name === m.name) return;
+      m.name = name;
+      refreshAll();
+      await persistState(`${name} saved`);
+    }
+    window.editName = editName;
+
     async function downloadSite() {
       try {
-        const res = await fetch(location.href.split("#")[0], { cache: "no-store" });
-        if (!res.ok) throw new Error(res.status);
+        let source = PAGE_SOURCE;
+        try {
+          const res = await fetch(location.href.split("#")[0], { cache: "no-store" });
+          if (res.ok) source = await res.text();
+        } catch (e) { console.warn("Using loaded page:", e); }
         const rows = list => "[\n" + list.map(x => "      " + JSON.stringify(x).replace(/</g, "\\u003c")).join(",\n") + "\n    ]";
-        const html = (await res.text())
+        const html = source
           .replace(/const DATA_VERSION = \d+;/, () => `const DATA_VERSION = ${Date.now()};`)
           .replace(/const DEFAULT_MEMBERS = \[[\s\S]*?\n    \];/, () => "const DEFAULT_MEMBERS = " + rows(state.members) + ";")
           .replace(/const DEFAULT_MENU = \[[\s\S]*?\n    \];/, () => "const DEFAULT_MENU = " + rows(state.menu) + ";");
@@ -1116,7 +1139,7 @@
         showToast("index.html download ho gayi. Ab GitHub par upload karein.");
       } catch (e) {
         console.warn("Download failed:", e);
-        showToast("Download nahi hua. GitHub wale link se page kholein.");
+        showToast("Download nahi hua. Page Chrome mein khol kar try karein.");
       }
     }
     window.setFood = setFood;
