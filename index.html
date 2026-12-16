@@ -779,11 +779,6 @@
                   </button>
                 </div>
               </div>
-              <select onchange="setFood(${member.id}, this.value)" class="px-2 py-2 rounded-lg border border-slate-300 text-xs font-bold">
-                <option value="">Veg / Non-veg?</option>
-                <option value="veg" ${member.food === "veg" ? "selected" : ""}>Veg</option>
-                <option value="nonveg" ${member.food === "nonveg" ? "selected" : ""}>Non-veg</option>
-              </select>
               <button onclick="deleteMember(${member.id})" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">
                 Delete
               </button>
@@ -795,13 +790,16 @@
           <div class="p-4 sm:px-6 hover:bg-slate-50/80 transition">
             <div class="flex items-start sm:items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="flex items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
                   <span class="text-xs font-bold text-slate-400 w-6 shrink-0">${idx + 1}.</span>
                   <h3 class="font-bold text-sm sm:text-base text-slate-900 break-words min-w-0">${esc(member.name)}</h3>
+                  <span class="inline-flex items-center gap-1 shrink-0">${state.isAdmin
+                    ? ["veg", "nonveg"].map(f => `<button onclick="setFood(${member.id}, '${member.food === f ? "" : f}')" aria-pressed="${member.food === f}" style="padding:4px 8px;border-radius:8px;font-size:12px;font-weight:700;border:2px solid ${member.food === f ? (f === "veg" ? "#15803d" : "#b91c1c") : "#e2e8f0"}">${foodMark(f)} ${f === "veg" ? "Veg" : "Non-veg"}</button>`).join("")
+                    : member.food ? foodMark(member.food) : ""}</span>
                 </div>
                 <div class="pl-8 mt-1">
                   <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md ${showDelayBadge ? "bg-amber-50 text-amber-800 border border-amber-200" : "text-slate-500 bg-slate-100"}">
-                    ${member.food === "veg" ? foodMark("veg") + " Veg · " : member.food === "nonveg" ? foodMark("nonveg") + " Non-veg · " : ""}${esc(displayGroupLabel)}
+                    ${esc(displayGroupLabel)}
                   </span>
                 </div>
               </div>
