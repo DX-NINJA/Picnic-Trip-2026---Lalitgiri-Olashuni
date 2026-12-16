@@ -50,6 +50,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button onclick="shareStatus()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs sm:text-sm font-semibold text-white">WhatsApp list</button>
+        <button onclick="downloadSite()" class="px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs sm:text-sm font-semibold">⬇ HTML download</button>
         <button onclick="openAddMemberModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white transition">
           + Add Member
         </button>
@@ -320,6 +321,8 @@
           </div>
         </div>
 
+        <p id="foodCount" class="px-4 py-3 text-sm font-semibold text-slate-700 border-b border-slate-100"></p>
+
         <!-- Members List Container -->
         <div id="membersListContainer" class="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
           <!-- Dynamically populated -->
@@ -355,6 +358,14 @@
             <p class="text-xs text-slate-500 mt-0.5">Per Person Amount: <strong class="text-slate-800">₹800</strong></p>
           </div>
         </div>
+
+        <div class="space-y-2">
+<a href="phonepe://pay?pa=9438644253@ibl&amp;pn=ABHAYA%20KUMAR%20PRADHAN&amp;am=800&amp;cu=INR&amp;tn=Picnic%202026" class="block py-3 rounded-xl text-white text-sm font-bold text-center bg-[#5f259f]">PhonePe se ₹800 pay karein</a>
+<a href="paytmmp://pay?pa=9438644253@ibl&amp;pn=ABHAYA%20KUMAR%20PRADHAN&amp;am=800&amp;cu=INR&amp;tn=Picnic%202026" class="block py-3 rounded-xl text-white text-sm font-bold text-center bg-[#00509d]">Paytm se ₹800 pay karein</a>
+<a href="tez://upi/pay?pa=9438644253@ibl&amp;pn=ABHAYA%20KUMAR%20PRADHAN&amp;am=800&amp;cu=INR&amp;tn=Picnic%202026" class="block py-3 rounded-xl text-white text-sm font-bold text-center bg-[#1a73e8]">GPay se ₹800 pay karein</a>
+<a href="upi://pay?pa=9438644253@ibl&amp;pn=ABHAYA%20KUMAR%20PRADHAN&amp;am=800&amp;cu=INR&amp;tn=Picnic%202026" class="block py-3 rounded-xl text-white text-sm font-bold text-center bg-slate-800">Koi aur UPI app</a>
+<p class="text-xs text-slate-600 text-center">Ye button sirf phone par chalte hain. App na khule ya payment ruk jaye to QR save karke scan karein.</p>
+</div>
 
         <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 text-xs text-amber-900 space-y-1">
           <p class="font-bold">💡 Quick Note:</p>
@@ -497,7 +508,7 @@
 
     const PER_PERSON_FEE = 800;
     // Code mein member ya menu list badlein to ye number badhayein
-    const DATA_VERSION = 2;
+    const DATA_VERSION = 4;
     const MASTER_PIN = "2026";
     const STORAGE_KEY = "lalitgiri_picnic_2026_v1";
 
@@ -643,13 +654,19 @@
       }
     }
 
+    function foodMark(food) {
+      const veg = food === "veg", c = veg ? "#15803d" : "#b91c1c";
+      const shape = veg ? `<circle cx="8" cy="8" r="4" fill="${c}"/>` : `<path d="M8 3.5 12.5 11.5h-9z" fill="${c}"/>`;
+      return `<svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="${veg ? "Veg" : "Non-veg"}" style="display:inline-block;vertical-align:-3px"><rect x="1" y="1" width="14" height="14" rx="2" fill="#fff" stroke="${c}" stroke-width="1.5"/>${shape}</svg>`;
+    }
+
     function computeStats(membersList = state.members) {
       const totalMembers = membersList.length;
       const paidMembers = membersList.filter(m => Number(m.paid) >= PER_PERSON_FEE).length;
       const pendingMembers = totalMembers - paidMembers;
       const totalCollected = membersList.reduce((sum, m) => sum + (Number(m.paid) || 0), 0);
       const targetTotal = totalMembers * PER_PERSON_FEE;
-      const remaining = Math.max(0, targetTotal - totalCollected);
+      const remaining = membersList.reduce((sum, m) => sum + Math.max(0, PER_PERSON_FEE - (Number(m.paid) || 0)), 0);
       const pct = targetTotal > 0 ? Math.min(100, Math.round((totalCollected / targetTotal) * 100)) : 0;
       return { totalMembers, paidMembers, pendingMembers, totalCollected, targetTotal, remaining, pct };
     }
@@ -670,6 +687,10 @@
       setElText("progressRemainingLabel", formatINR(remaining));
 
       setElText("countTabAll", totalMembers);
+      const veg = state.members.filter(m => m.food === "veg").length;
+      const non = state.members.filter(m => m.food === "nonveg").length;
+      const fc = document.getElementById("foodCount");
+      if (fc) fc.innerHTML = `${foodMark("veg")} Veg: ${veg} &nbsp; ${foodMark("nonveg")} Non-veg: ${non} &nbsp; Mark nahi: ${totalMembers - veg - non}`;
       setElText("countTabPaid", paidMembers);
       setElText("countTabPending", pendingMembers);
     }
@@ -758,6 +779,11 @@
                   </button>
                 </div>
               </div>
+              <select onchange="setFood(${member.id}, this.value)" class="px-2 py-2 rounded-lg border border-slate-300 text-xs font-bold">
+                <option value="">Veg / Non-veg?</option>
+                <option value="veg" ${member.food === "veg" ? "selected" : ""}>Veg</option>
+                <option value="nonveg" ${member.food === "nonveg" ? "selected" : ""}>Non-veg</option>
+              </select>
               <button onclick="deleteMember(${member.id})" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">
                 Delete
               </button>
@@ -775,7 +801,7 @@
                 </div>
                 <div class="pl-8 mt-1">
                   <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md ${showDelayBadge ? "bg-amber-50 text-amber-800 border border-amber-200" : "text-slate-500 bg-slate-100"}">
-                    ${esc(displayGroupLabel)}
+                    ${member.food === "veg" ? foodMark("veg") + " Veg · " : member.food === "nonveg" ? foodMark("nonveg") + " Non-veg · " : ""}${esc(displayGroupLabel)}
                   </span>
                 </div>
               </div>
@@ -807,7 +833,7 @@
             <div>
               <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-900/10">
                 <h3 class="font-extrabold text-base sm:text-lg text-[#4a151b]">${esc(sec.title)}</h3>
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeClass}">${esc(sec.badge)}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeClass}">${isVeg ? foodMark("veg") + " " : isNonVeg ? foodMark("nonveg") + " " : ""}${esc(sec.badge)}</span>
               </div>
               <ul class="space-y-2 text-sm text-slate-700 font-medium">
                 ${sec.items.map(item => `
@@ -1021,12 +1047,6 @@
      */
     function runBugCheck() {
       const issues = [];
-      const initialStats = computeStats(DEFAULT_MEMBERS);
-      if (initialStats.totalMembers !== 27) issues.push(`Expected 27 members, found ${initialStats.totalMembers}`);
-      if (initialStats.paidMembers !== 19) issues.push(`Expected 19 paid members, found ${initialStats.paidMembers}`);
-      if (initialStats.pendingMembers !== 8) issues.push(`Expected 8 pending members, found ${initialStats.pendingMembers}`);
-      if (initialStats.totalCollected !== 15200) issues.push(`Expected ₹15,200 collected, found ${initialStats.totalCollected}`);
-      if (initialStats.targetTotal !== 21600) issues.push(`Expected ₹21,600 target, found ${initialStats.targetTotal}`);
 
       const requiredIds = [
         "summary-section", "spot-section", "members-section", "pay-section", "menu-section",
@@ -1048,7 +1068,7 @@
       if (issues.length > 0) {
         console.warn("[Picnic Bug Check - FAILED]", issues);
       } else {
-        console.info("[Picnic Bug Check - PASSED] All 27 members, totals, nav links, and modals verified.");
+        console.info("[Picnic Bug Check - PASSED] Nav links and modals verified.");
       }
     }
 
@@ -1057,7 +1077,8 @@
       const list = paid => state.members.filter(m => (Number(m.paid) >= PER_PERSON_FEE) === paid)
         .map((m, i) => `${i + 1}. ${m.name}${!paid && Number(m.paid) > 0 ? ` (${formatINR(m.paid)} diya)` : ""}`).join("\n");
       const text = `*Picnic 20.12.2026: Payment status*\nCollected: ${formatINR(s.totalCollected)} / ${formatINR(s.targetTotal)}\n\n*Paid (${s.paidMembers})*\n${list(true)}\n\n*Pending (${s.pendingMembers})*\n${list(false)}`;
-      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      const link = location.protocol.startsWith("http") ? `\n\nPay karein: ${location.href.split("#")[0]}#pay-section` : "";
+      window.open("https://wa.me/?text=" + encodeURIComponent(text + link), "_blank");
     }
     window.shareStatus = shareStatus;
 
@@ -1065,11 +1086,43 @@
       const m = state.members.find(x => x.id === memberId);
       if (!m) return;
       const due = PER_PERSON_FEE - (Number(m.paid) || 0);
-      const link = location.protocol.startsWith("http") ? `\n\nQR aur details: ${location.href.split("#")[0]}` : "";
+      const link = location.protocol.startsWith("http") ? `\n\nPay karein: ${location.href.split("#")[0]}#pay-section` : "";
       const text = `Namaste ${m.name} ji 🙏\nPicnic 20.12.2026 (Lalitgiri & Olashuni) ka ${formatINR(due)} payment abhi pending hai. Kripya jaldi pay karke screenshot bhej dein.${link}`;
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
     }
     window.remindMember = remindMember;
+
+    async function setFood(memberId, food) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.food = food;
+      refreshAll();
+      await persistState(`${m.name} saved`);
+    }
+
+    async function downloadSite() {
+      try {
+        const res = await fetch(location.href.split("#")[0], { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        const rows = list => "[\n" + list.map(x => "      " + JSON.stringify(x).replace(/</g, "\\u003c")).join(",\n") + "\n    ]";
+        const html = (await res.text())
+          .replace(/const DATA_VERSION = \d+;/, () => `const DATA_VERSION = ${Date.now()};`)
+          .replace(/const DEFAULT_MEMBERS = \[[\s\S]*?\n    \];/, () => "const DEFAULT_MEMBERS = " + rows(state.members) + ";")
+          .replace(/const DEFAULT_MENU = \[[\s\S]*?\n    \];/, () => "const DEFAULT_MENU = " + rows(state.menu) + ";");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("index.html download ho gayi. Ab GitHub par upload karein.");
+      } catch (e) {
+        console.warn("Download failed:", e);
+        showToast("Download nahi hua. GitHub wale link se page kholein.");
+      }
+    }
+    window.setFood = setFood;
+    window.downloadSite = downloadSite;
 
     window.setFilter = setFilter;
     window.renderMembers = renderMembers;
