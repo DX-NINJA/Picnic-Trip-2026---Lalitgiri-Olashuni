@@ -496,6 +496,8 @@
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
     const PER_PERSON_FEE = 800;
+    // Code mein member ya menu list badlein to ye number badhayein
+    const DATA_VERSION = 2;
     const MASTER_PIN = "2026";
     const STORAGE_KEY = "lalitgiri_picnic_2026_v1";
 
@@ -573,6 +575,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (parsed.version !== DATA_VERSION) return;
           if (Array.isArray(parsed.members) && parsed.members.length > 0) {
             state.members = parsed.members;
           }
@@ -588,6 +591,7 @@
     async function persistState(toastText = "Saved") {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          version: DATA_VERSION,
           members: state.members,
           menu: state.menu,
           updatedAt: Date.now()
