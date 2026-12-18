@@ -557,49 +557,49 @@
     const PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
     const PER_PERSON_FEE = 800;
     // Code mein member ya menu list badlein to ye number badhayein
-    const DATA_VERSION = 1797571877784;
+    const DATA_VERSION = 1797580000000;
     const MASTER_PIN = "2026";
     const STORAGE_KEY = "lalitgiri_picnic_2026_v1";
 
     const DEFAULT_MEMBERS = [
-      {"id":1,"name":"ITISHRE NAYAK","group":"Confirmed List","paid":800,"food":"veg"},
-      {"group":"Confirmed List","food":"nonveg","paid":800,"id":2,"name":"RACHITARANI MAHARANA"},
-      {"food":"nonveg","group":"Confirmed List","paid":800,"name":"DAITARY MISHRA","id":3},
-      {"food":"nonveg","paid":800,"name":"PRASANT DAS","group":"Confirmed List","id":4},
-      {"name":"GIRISH MAHARANA","paid":800,"id":5,"food":"nonveg","group":"Confirmed List"},
-      {"name":"NRUSINGH CHARAN ROUT","paid":800,"id":6,"group":"Confirmed List","food":"nonveg"},
-      {"group":"Confirmed List","id":7,"food":"nonveg","name":"JYOTIRMAYEE DASH","paid":800},
-      {"food":"nonveg","group":"Confirmed List","id":8,"name":"NAROTTAM PRADHAN","paid":800},
-      {"id":9,"name":"BIKASH PANDA","group":"Confirmed List","paid":800,"food":"nonveg"},
-      {"group":"Confirmed List","id":10,"food":"nonveg","name":"PUSPALATA BARIK","paid":800},
-      {"name":"TANUSHREE OJHA","paid":800,"id":11,"food":"nonveg","group":"Confirmed List"},
-      {"food":"nonveg","group":"Confirmed List","id":12,"name":"SAMBIT MISHRA","paid":800},
-      {"name":"SONALI SUBHADARSHINI PRADHAN","paid":800,"id":13,"group":"Confirmed List","food":"veg"},
-      {"id":14,"group":"Confirmed List","food":"nonveg","name":"ABHAY PRADHAN","paid":1000},
-      {"paid":800,"group":"Confirmed List","name":"DEBANSHU MOHAPATRA","id":15,"food":"nonveg"},
-      {"food":"veg","id":16,"group":"Confirmed List","paid":800,"name":"ASHRIBAD SAHOO"},
-      {"name":"BIBHUTI BARIK","id":17,"paid":800,"group":"Confirmed List","food":"nonveg"},
-      {"id":18,"name":"HIMANSHU ROUT","paid":800,"group":"Confirmed List","food":"nonveg"},
-      {"id":19,"food":"veg","group":"Confirmed List","name":"TARA PRASAD MOHANTY","paid":800},
-      {"group":"Pending Staff From Delay Payment","id":20,"food":"nonveg","wasDelayStaff":true,"name":"SWARNAPRVA PRADHAN","paid":0},
-      {"paid":0,"name":"HEMANT BARIK","food":"nonveg","id":21,"group":"Pending Staff From Delay Payment"},
-      {"id":22,"food":"nonveg","name":"SONALI RATH","paid":0,"group":"Pending Staff From Delay Payment"},
-      {"group":"Pending Staff From Delay Payment","paid":0,"name":"SASMITA JENA","id":23,"food":"nonveg"},
-      {"id":24,"name":"KISHOR DAS","paid":0,"food":"nonveg","group":"Pending Staff From Delay Payment"},
-      {"paid":0,"name":"MANORANJAN ROUL","food":"nonveg","group":"Pending Staff From Delay Payment","id":25},
-      {"group":"Pending Staff From Delay Payment","food":"nonveg","id":26,"name":"AMARENDRA PARIDA","paid":0},
-      {"group":"Confirmed List","id":27,"food":"nonveg","wasDelayStaff":true,"name":"ASHUTOSH ROUT","paid":800},
-      {"wasDelayStaff":true,"food":"nonveg","group":"Pending Staff From Delay Payment","paid":0,"id":28,"name":"DIPAK MANTRI"},
-      {"group":"Confirmed List","food":"nonveg","wasDelayStaff":false,"id":29,"paid":800,"name":"SUDHANSHU SEKHAR NAYAK"}
+      {"food":"veg","paid":800,"id":1,"name":"ITISHRE NAYAK","group":"Confirmed List"},
+      {"food":"nonveg","paid":800,"name":"RACHITARANI MAHARANA","id":2,"group":"Confirmed List"},
+      {"name":"DAITARY MISHRA","food":"nonveg","group":"Confirmed List","id":3,"paid":800},
+      {"group":"Confirmed List","id":4,"name":"PRASANT DAS","paid":800,"food":"nonveg"},
+      {"id":5,"name":"GIRISH MAHARANA","group":"Confirmed List","paid":800,"food":"nonveg"},
+      {"name":"NRUSINGH CHARAN ROUT","id":6,"food":"nonveg","group":"Confirmed List","paid":800},
+      {"paid":800,"id":7,"group":"Confirmed List","food":"nonveg","name":"JYOTIRMAYEE DASH"},
+      {"paid":800,"id":8,"group":"Confirmed List","food":"nonveg","name":"NAROTTAM PRADHAN"},
+      {"food":"nonveg","paid":800,"group":"Confirmed List","name":"BIKASH PANDA","id":9},
+      {"name":"PUSPALATA BARIK","group":"Confirmed List","paid":800,"food":"nonveg","id":10},
+      {"food":"nonveg","paid":800,"group":"Confirmed List","name":"TANUSHREE OJHA","id":11},
+      {"id":12,"name":"SAMBIT MISHRA","food":"nonveg","group":"Confirmed List","paid":800},
+      {"food":"veg","mode":"cash","paid":800,"refund":500,"note":"₹800 diya tha, ₹500 wapas kiya gaya","name":"SONALI SUBHADARSHINI PRADHAN","id":13,"group":"Confirmed List"},
+      {"name":"ABHAY PRADHAN","group":"Confirmed List","id":14,"food":"nonveg","paid":1000},
+      {"paid":800,"food":"nonveg","id":15,"group":"Confirmed List","name":"DEBANSHU MOHAPATRA"},
+      {"food":"veg","id":16,"paid":800,"name":"ASHRIBAD SAHOO","group":"Confirmed List"},
+      {"name":"BIBHUTI BARIK","food":"nonveg","id":17,"group":"Confirmed List","paid":800},
+      {"food":"nonveg","paid":800,"group":"Confirmed List","name":"HIMANSHU ROUT","id":18},
+      {"paid":800,"food":"veg","group":"Confirmed List","name":"TARA PRASAD MOHANTY","id":19},
+      {"name":"SWARNAPRVA PRADHAN","group":"Pending Staff From Delay Payment","wasDelayStaff":true,"food":"nonveg","id":20,"paid":0},
+      {"id":21,"name":"HEMANT BARIK","group":"Pending Staff From Delay Payment","food":"nonveg","paid":0},
+      {"paid":0,"food":"nonveg","group":"Pending Staff From Delay Payment","id":22,"name":"SONALI RATH"},
+      {"paid":0,"food":"nonveg","group":"Pending Staff From Delay Payment","name":"SASMITA JENA","id":23},
+      {"id":24,"group":"Confirmed List","name":"KISHOR DAS","paid":800,"wasDelayStaff":true,"mode":"cash","food":"nonveg"},
+      {"food":"nonveg","paid":0,"name":"MANORANJAN ROUL","id":25,"group":"Pending Staff From Delay Payment"},
+      {"food":"nonveg","id":26,"paid":0,"name":"AMARENDRA PARIDA","group":"Pending Staff From Delay Payment"},
+      {"group":"Confirmed List","name":"ASHUTOSH ROUT","paid":800,"food":"nonveg","wasDelayStaff":true,"id":27},
+      {"name":"DIPAK MANTRI","group":"Pending Staff From Delay Payment","wasDelayStaff":true,"food":"nonveg","id":28,"paid":0},
+      {"name":"SUDHANSHU SEKHAR NAYAK","wasDelayStaff":false,"food":"nonveg","group":"Confirmed List","id":29,"paid":800}
     ];
 
     const DEFAULT_MENU = [
-      {"title":"Starters (Veg)","items":["Veg Paneer Pakoda","Kobi Pakoda"],"id":"veg-starters","badge":"VEG"},
-      {"badge":"NON-VEG","items":["Chicken Pakoda","Fish Chilli"],"id":"nonveg-starters","title":"Starters (Non-Veg)"},
-      {"badge":"VEG","items":["Paneer Matar","Mushroom Do Pyaza"],"id":"main-veg","title":"Main Course (Veg)"},
-      {"items":["Mutton Kassa","Crab Masala Fry","Prawn Masala Fry"],"id":"main-nonveg","badge":"NON-VEG","title":"Main Course (Non-Veg)"},
-      {"badge":"SIDES","items":["Jeera Rice","Dal","Veg Salad","Papad"],"id":"rice-dal","title":"Rice, Dal & Accompaniments"},
-      {"title":"Beverages & Dessert","items":["Cold Drink(Optional)","Ice Cream (Optional)"],"id":"beverages","badge":"SWEET"}
+      {"items":["Veg Paneer Pakoda","Kobi Pakoda"],"id":"veg-starters","badge":"VEG","title":"Starters (Veg)"},
+      {"id":"nonveg-starters","items":["Chicken Pakoda","Fish Chilli"],"title":"Starters (Non-Veg)","badge":"NON-VEG"},
+      {"items":["Paneer Matar","Mushroom Do Pyaza"],"id":"main-veg","badge":"VEG","title":"Main Course (Veg)"},
+      {"id":"main-nonveg","badge":"NON-VEG","title":"Main Course (Non-Veg)","items":["Mutton Kassa","Crab Masala Fry","Prawn Masala Fry"]},
+      {"badge":"SIDES","title":"Rice, Dal & Accompaniments","id":"rice-dal","items":["Jeera Rice","Dal","Veg Salad","Papad"]},
+      {"title":"Beverages & Dessert","badge":"SWEET","id":"beverages","items":["Cold Drink(Optional)","Ice Cream (Optional)"]}
     ];
 
     let state = {
@@ -718,8 +718,9 @@
       const totalMembers = membersList.length;
       const paidMembers = membersList.filter(m => Number(m.paid) >= PER_PERSON_FEE).length;
       const pendingMembers = totalMembers - paidMembers;
-      const totalCollected = membersList.reduce((sum, m) => sum + (Number(m.paid) || 0), 0);
-      const targetTotal = totalMembers * PER_PERSON_FEE;
+      const refundOf = m => Math.min(Number(m.refund) || 0, Number(m.paid) || 0);
+      const totalCollected = membersList.reduce((sum, m) => sum + (Number(m.paid) || 0) - refundOf(m), 0);
+      const targetTotal = membersList.reduce((sum, m) => sum + PER_PERSON_FEE - refundOf(m), 0);
       const remaining = membersList.reduce((sum, m) => sum + Math.max(0, PER_PERSON_FEE - (Number(m.paid) || 0)), 0);
       const pct = targetTotal > 0 ? Math.min(100, Math.round((totalCollected / targetTotal) * 100)) : 0;
       return { totalMembers, paidMembers, pendingMembers, totalCollected, targetTotal, remaining, pct };
@@ -732,7 +733,8 @@
       setElText("statPaidMembers", paidMembers);
       setElText("statPendingMembers", pendingMembers);
       setElText("statTotalCollected", formatINR(totalCollected));
-      setElText("statTargetText", `Target: ${formatINR(targetTotal)} (₹${PER_PERSON_FEE} × ${totalMembers})`);
+      const refundTotal = totalMembers * PER_PERSON_FEE - targetTotal;
+      setElText("statTargetText", refundTotal > 0 ? `Target: ${formatINR(targetTotal)} (₹${PER_PERSON_FEE} × ${totalMembers} − ${formatINR(refundTotal)} wapas)` : `Target: ${formatINR(targetTotal)} (₹${PER_PERSON_FEE} × ${totalMembers})`);
 
       setElText("progressPercentText", `${pct}% Collected`);
       const progressBarFill = document.getElementById("progressBarFill");
@@ -788,6 +790,7 @@
 
       container.innerHTML = filtered.map((member, idx) => {
         const paidAmt = Number(member.paid) || 0;
+        const refundAmt = Math.min(Number(member.refund) || 0, paidAmt);
         const isFullPaid = paidAmt >= PER_PERSON_FEE;
         const isPartial = paidAmt > 0 && paidAmt < PER_PERSON_FEE;
         const isOriginallyDelayGroup = member.group.toLowerCase().includes("delay") || Boolean(member.wasDelayStaff);
@@ -799,7 +802,7 @@
 
         let statusBadge = "";
         if (isFullPaid) {
-          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Paid (${formatINR(paidAmt)})${member.mode ? " · " + (member.mode === "cash" ? "💵 Cash" : "📲 UPI") : ""}</span>`;
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Paid (${formatINR(paidAmt - refundAmt)})${member.mode ? " · " + (member.mode === "cash" ? "💵 Cash" : "📲 UPI") : ""}</span>`;
         } else if (isPartial) {
           statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">⏳ Partial (${formatINR(paidAmt)})</span>`;
         } else {
@@ -837,6 +840,7 @@
                 ${["cash", "upi"].map(k => `<button onclick="setMode(${member.id}, '${member.mode === k ? "" : k}')" aria-pressed="${member.mode === k}" style="padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;border:2px solid ${member.mode === k ? "#0f766e" : "#e2e8f0"};background:${member.mode === k ? "#ccfbf1" : "#fff"}">${k === "cash" ? "💵 Cash" : "📲 UPI"}</button>`).join("")}
                 <button onclick="sendReceipt(${member.id})" style="padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;background:#25D366;color:#022c22">📩 WhatsApp receipt</button>
               </div>` : ""}
+              <button onclick="editRefundNote(${member.id})" class="px-3 py-2 rounded-lg border border-sky-300 text-sky-800 text-xs font-bold">↩ Refund / 📝 Note</button>
               <button onclick="editName(${member.id})" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold">✏️ Naam</button>
               <button onclick="deleteMember(${member.id})" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">
                 Delete
@@ -861,6 +865,10 @@
                     ${esc(displayGroupLabel)}
                   </span>
                 </div>
+                ${refundAmt || member.note ? `<div class="pl-8 mt-1.5 text-xs leading-relaxed">
+                  ${refundAmt ? `<div class="font-bold text-sky-700">↩ ${formatINR(refundAmt)} wapas kiya (${formatINR(paidAmt)} diya tha)</div>` : ""}
+                  ${member.note ? `<div class="text-slate-600">📝 ${esc(member.note)}</div>` : ""}
+                </div>` : ""}
               </div>
               <div class="shrink-0">
                 ${statusBadge}
@@ -985,9 +993,29 @@
       const m = state.members.find(x => x.id === memberId);
       if (!m) return;
       const how = m.mode === "cash" ? " (Cash)" : m.mode === "upi" ? " (UPI)" : "";
-      const text = `Namaste ${m.name} ji 🙏\nAapka Picnic 20.12.2026 ka ${formatINR(m.paid)} payment${how} mil gaya hai. Dhanyavaad! 🌿`;
+      const back = Math.min(Number(m.refund) || 0, Number(m.paid) || 0);
+      const text = back > 0
+        ? `Namaste ${m.name} ji 🙏\nPicnic 20.12.2026: aapka ${formatINR(m.paid)} payment${how} mila tha, ${formatINR(back)} wapas kar diya gaya hai. Net: ${formatINR(m.paid - back)}. Dhanyavaad! 🌿`
+        : `Namaste ${m.name} ji 🙏\nAapka Picnic 20.12.2026 ka ${formatINR(m.paid)} payment${how} mil gaya hai. Dhanyavaad! 🌿`;
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
     }
+
+    async function editRefundNote(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      const paid = Number(m.paid) || 0;
+      const r = prompt(`${m.name}\nKitna paisa wapas kiya? (0 = koi nahi)\nDiya hua: ${formatINR(paid)}`, String(m.refund || 0));
+      if (r === null) return;
+      const amt = Number(r);
+      if (!Number.isFinite(amt) || amt < 0 || amt > paid) { showToast("Amount galat hai (0 se " + formatINR(paid) + " ke beech)"); return; }
+      const note = prompt("Note likhein (sabko dikhega, khali = hata dein)", m.note || "");
+      if (note === null) return;
+      m.refund = amt;
+      m.note = note.trim();
+      refreshAll();
+      await persistState(`${m.name} saved`);
+    }
+    window.editRefundNote = editRefundNote;
 
     async function saveNow() {
       await persistState("Saved");
