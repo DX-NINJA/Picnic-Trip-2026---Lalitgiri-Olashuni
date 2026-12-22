@@ -73,6 +73,7 @@
         <button onclick="openEditMenuModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white transition">
           Edit Menu
         </button>
+        <button onclick="openGalleryModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white transition">📸 Gallery</button>
         <button onclick="saveNow()" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow transition">💾 Save</button>
         <button onclick="exitAdminMode()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-semibold text-white transition">Logout</button>
       </div>
@@ -170,6 +171,9 @@
 
   <!-- Main Content -->
   <main class="max-w-6xl mx-auto px-4 py-8 space-y-10 flex-1 w-full">
+
+    <!-- Picnic Memories: feast photos & videos (added from Admin > Gallery) -->
+    <section id="memories-section" aria-label="Picnic Memories" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-8 space-y-4 scroll-mt-16"></section>
 
     <!-- Live Collection Dashboard Cards -->
     <section id="summary-section" aria-label="Collection Summary" class="space-y-4 scroll-mt-16">
@@ -557,6 +561,17 @@
     </div>
   </div>
 
+  <!-- Gallery Manager Modal (photo / video add & delete) -->
+  <div id="galleryModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900">📸 Picnic Memories: Photo / Video</h3>
+        <button onclick="closeModal('galleryModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="galleryModalBody" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+    </div>
+  </div>
+
   <!-- Application Logic & Optional Real-time Cloud Sync -->
   <script type="module">
     // Live sync ke liye Firebase web config aur admin email yahan daalein
@@ -715,6 +730,7 @@
           if (user && user.email === ADMIN_EMAIL) { state.isAdmin = true; refreshAll(); }
         });
         cloudDocRef = fs.doc(fs.getFirestore(app), "picnic", "main");
+        startGallery();
         fs.onSnapshot(cloudDocRef, snap => {
           if (!snap.exists()) return;
           const data = snap.data();
@@ -963,6 +979,8 @@
       renderMembers();
       renderMenu();
       syncAdminUI();
+      renderGallery();
+      renderGalleryModal();
     }
 
     function handleAdminTriggerClick() {
@@ -1281,6 +1299,145 @@
     window.openEditMenuModal = openEditMenuModal;
     window.saveMenuEdits = saveMenuEdits;
     window.closeModal = closeModal;
+
+    /* ===== Picnic Memories: photos + YouTube videos (stored in Firestore: gallery / galleryFull) ===== */
+    let GAL = [], galErr = "", galBusy = "", galSig = "", galCur = [], galIdx = 0, galUnsub = null;
+    const galFull = {};
+    const galDb = () => cloudDocRef && cloudDocRef.firestore;
+    const galCan = () => Boolean(state.isAdmin && cloudDocRef && auth && auth.currentUser);
+    const ytId = u => { const m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(u || ""); return m ? m[1] : null; };
+    const galPhotos = () => GAL.filter(g => g.kind === "photo").sort((a, b) => a.at - b.at);
+    const galVideos = () => GAL.filter(g => g.kind === "video").sort((a, b) => a.at - b.at);
+    const galMainVideo = () => { const v = galVideos(); return v.find(x => x.main) || v[0]; };
+    const ytThumb = id => "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+    const playBadge = '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;padding-left:4px">▶</span></span>';
+    const galCap = (t, big) => t ? '<span style="position:absolute;left:0;right:0;bottom:0;padding:' + (big ? "18px 14px 10px" : "12px 8px 5px") + ';background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-weight:800;font-size:' + (big ? "15px" : "11px") + ';text-align:left">' + (big ? "🎬 " : "") + esc(t) + "</span>" : "";
+
+    function startGallery() {
+      const db = galDb(); if (!db || galUnsub) return;
+      galUnsub = fb.onSnapshot(fb.collection(db, "gallery"),
+        snap => { GAL = snap.docs.map(d => ({ id: d.id, ...d.data() })); galErr = ""; renderGallery(); renderGalleryModal(); },
+        err => { galErr = err.code || "error"; galSig = ""; renderGallery(); });
+    }
+
+    function renderGallery() {
+      const sec = document.getElementById("memories-section"); if (!sec) return;
+      const adm = state.isAdmin, ph = galPhotos(), vs = galVideos(), mv = galMainVideo(), others = vs.filter(v => !mv || v.id !== mv.id);
+      sec.classList.toggle("hidden", !GAL.length && !adm);
+      const sig = JSON.stringify([ph.map(p => p.id), vs.map(v => [v.id, v.title, !!v.main]), adm, galErr]);
+      if (sig === galSig) return; galSig = sig;
+      let h = '<div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📸 Picnic Memories</h2><p class="text-xs text-slate-500">Feast, masti aur yaadein</p></div>' +
+        (adm ? '<button type="button" onclick="openGalleryModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Photo / Video add karo</button>' : "") + "</div>";
+      if (galErr) h += '<p class="text-xs font-bold text-rose-600">Gallery load nahi hui (' + esc(galErr) + "). Firestore rules mein gallery wale rules publish karein.</p>";
+      if (!GAL.length && adm && !galErr) h += '<div class="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">Abhi kuch nahi hai. Upar "+ Photo / Video add karo" dabaiye.</div>';
+      if (mv) h += '<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black cursor-pointer" onclick="galPlay(this,\'' + esc(mv.yt) + '\')"><img src="' + ytThumb(esc(mv.yt)) + '" alt="" loading="lazy" class="w-full h-full object-cover" />' + playBadge + galCap(mv.title, true) + "</div>";
+      if (others.length) h += '<div class="flex gap-3 overflow-x-auto pb-1">' + others.map(v => '<button type="button" onclick="galOpenVideo(\'' + esc(v.yt) + '\')" class="relative shrink-0 w-48 aspect-video rounded-xl overflow-hidden bg-black"><img src="' + ytThumb(esc(v.yt)) + '" alt="" loading="lazy" class="w-full h-full object-cover" />' + playBadge + galCap(v.title, false) + "</button>").join("") + "</div>";
+      if (ph.length) h += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">' + ph.map((p, i) => '<button type="button" onclick="galOpen(' + i + ')" class="aspect-square rounded-xl overflow-hidden bg-slate-100"><img src="' + esc(p.thumb) + '" alt="Picnic photo ' + (i + 1) + '" loading="lazy" class="w-full h-full object-cover" /></button>').join("") + "</div>";
+      sec.innerHTML = h;
+    }
+
+    /* lightbox */
+    function galLightbox() {
+      let d = document.getElementById("lbx"); if (d) return d;
+      d = document.createElement("div"); d.id = "lbx";
+      d.style.cssText = "position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.93);display:none;align-items:center;justify-content:center;touch-action:pan-y";
+      d.innerHTML = '<button type="button" onclick="galClose()" style="position:absolute;top:10px;right:14px;color:#fff;font-size:34px;line-height:1;background:none;border:0;z-index:2">&times;</button>' +
+        '<button type="button" id="lbxPrev" onclick="galNav(-1)" style="position:absolute;left:6px;top:50%;color:#fff;font-size:38px;background:none;border:0;z-index:2;padding:10px">‹</button>' +
+        '<button type="button" id="lbxNext" onclick="galNav(1)" style="position:absolute;right:6px;top:50%;color:#fff;font-size:38px;background:none;border:0;z-index:2;padding:10px">›</button>' +
+        '<div id="lbxBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div><div id="lbxCount" style="position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#cbd5e1;font:600 12px Inter,system-ui,sans-serif"></div>';
+      let x0 = null;
+      d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+      d.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) galNav(dx < 0 ? 1 : -1); }, { passive: true });
+      d.addEventListener("click", e => { if (e.target === d || e.target.id === "lbxBody") galClose(); });
+      document.addEventListener("keydown", e => { if (d.style.display === "none") return; if (e.key === "Escape") galClose(); if (e.key === "ArrowRight") galNav(1); if (e.key === "ArrowLeft") galNav(-1); });
+      document.body.appendChild(d); return d;
+    }
+    async function galShowPhoto() {
+      const p = galCur[galIdx]; if (!p) return; const body = document.getElementById("lbxBody");
+      body.innerHTML = '<img id="lbxImg" src="' + esc(galFull[p.id] || p.thumb) + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain;' + (galFull[p.id] ? "" : "filter:blur(3px);") + '" />';
+      document.getElementById("lbxCount").textContent = (galIdx + 1) + " / " + galCur.length;
+      document.getElementById("lbxPrev").style.display = document.getElementById("lbxNext").style.display = galCur.length > 1 ? "" : "none";
+      if (!galFull[p.id] && galDb()) {
+        try { const s = await fb.getDoc(fb.doc(galDb(), "galleryFull", p.id)); if (s.exists()) { galFull[p.id] = s.data().src; if (galCur[galIdx] && galCur[galIdx].id === p.id) galShowPhoto(); } } catch (e) {}
+      }
+    }
+    window.galOpen = i => { galCur = galPhotos(); galIdx = i; galLightbox().style.display = "flex"; galShowPhoto(); };
+    window.galOpenVideo = yt => {
+      galLightbox().style.display = "flex"; galCur = []; document.getElementById("lbxCount").textContent = "";
+      document.getElementById("lbxPrev").style.display = document.getElementById("lbxNext").style.display = "none";
+      document.getElementById("lbxBody").innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:min(96vw,1000px);aspect-ratio:16/9;border:0;border-radius:12px"></iframe>';
+    };
+    window.galNav = d => { if (!galCur.length) return; galIdx = (galIdx + d + galCur.length) % galCur.length; galShowPhoto(); };
+    window.galClose = () => { const d = document.getElementById("lbx"); if (d) { d.style.display = "none"; document.getElementById("lbxBody").innerHTML = ""; } };
+    window.galPlay = (el, yt) => { el.onclick = null; el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:0"></iframe>'; };
+
+    /* admin: add / delete */
+    const galLoad = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("image padh nahi payi")); }; im.src = u; });
+    function galScale(im, max, q, limit) {
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      let d = c.toDataURL("image/jpeg", q); while (d.length > limit && q > .4) { q -= .08; d = c.toDataURL("image/jpeg", q); } return d;
+    }
+    window.galAdd = async inp => {
+      const files = [...inp.files].filter(f => f.type.startsWith("image/")); inp.value = "";
+      if (!files.length) return showToast("Photo chuniye");
+      if (!galCan()) return showToast("Pehle admin login karein");
+      let ok = 0;
+      for (let n = 0; n < files.length; n++) {
+        galBusy = "Photo " + (n + 1) + "/" + files.length + " upload ho rahi hai…"; renderGalleryModal();
+        try {
+          const im = await galLoad(files[n]), id = fb.doc(fb.collection(galDb(), "gallery")).id;
+          await fb.setDoc(fb.doc(galDb(), "galleryFull", id), { src: galScale(im, 1280, .74, 450000) });
+          await fb.setDoc(fb.doc(galDb(), "gallery", id), { kind: "photo", thumb: galScale(im, 360, .72, 60000), at: Date.now() + n });
+          ok++;
+        } catch (e) { showToast("Photo " + (n + 1) + " nahi gayi: " + (e.code || e.message || "")); }
+      }
+      galBusy = ""; renderGalleryModal(); if (ok) showToast(ok + " photo upload ho gayi ✓");
+    };
+    window.galAddVideo = async () => {
+      if (!galCan()) return showToast("Pehle admin login karein");
+      const u = prompt("YouTube video ka link paste karein:"); if (u === null) return; const yt = ytId(u);
+      if (!yt) return showToast("Ye YouTube link nahi lag raha");
+      const title = (prompt("Video ka title (optional):", "") || "").trim().slice(0, 80);
+      try { await fb.addDoc(fb.collection(galDb(), "gallery"), { kind: "video", yt, title, main: !galVideos().length, at: Date.now() }); showToast("Video add ho gaya ✓"); }
+      catch (e) { showToast("Video nahi juda: " + (e.code || "")); }
+    };
+    window.galDel = async id => {
+      if (!confirm("Ye delete karein?")) return;
+      try {
+        const v = GAL.find(g => g.id === id);
+        await fb.deleteDoc(fb.doc(galDb(), "gallery", id)); try { await fb.deleteDoc(fb.doc(galDb(), "galleryFull", id)); } catch (e) {}
+        delete galFull[id];
+        if (v && v.kind === "video" && v.main) { const n = galVideos().find(x => x.id !== id); if (n) fb.updateDoc(fb.doc(galDb(), "gallery", n.id), { main: true }); }
+      } catch (e) { showToast("Delete nahi hua: " + (e.code || "")); }
+    };
+    window.galMain = async id => {
+      try { for (const v of galVideos()) if (v.main && v.id !== id) await fb.updateDoc(fb.doc(galDb(), "gallery", v.id), { main: false }); await fb.updateDoc(fb.doc(galDb(), "gallery", id), { main: true }); }
+      catch (e) { showToast("Nahi hua: " + (e.code || "")); }
+    };
+    window.galTitle = async id => {
+      const v = GAL.find(g => g.id === id); if (!v) return; const t = prompt("Video ka title:", v.title || ""); if (t === null) return;
+      try { await fb.updateDoc(fb.doc(galDb(), "gallery", id), { title: t.trim().slice(0, 80) }); } catch (e) { showToast("Nahi hua: " + (e.code || "")); }
+    };
+    function renderGalleryModal() {
+      const body = document.getElementById("galleryModalBody"), modal = document.getElementById("galleryModal");
+      if (!body || !modal || modal.classList.contains("hidden")) return;
+      if (!galCan()) { body.innerHTML = '<p class="text-xs text-slate-600">Gallery badalne ke liye admin login chahiye (internet se judna zaroori hai).</p>'; return; }
+      const b = (js, l, c) => '<button type="button" onclick="' + js + '" class="px-3 py-2 rounded-xl text-xs font-bold ' + c + '">' + l + "</button>";
+      const row = g => '<div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">' +
+        (g.kind === "photo" ? '<img src="' + esc(g.thumb) + '" alt="" class="w-12 h-12 rounded-lg object-cover" />' : '<img src="' + ytThumb(esc(g.yt)) + '" alt="" class="w-16 h-12 rounded-lg object-cover bg-black" />') +
+        '<div class="flex-1 text-xs font-bold text-slate-800 truncate">' + (g.kind === "photo" ? "📷 Photo" : "🎬 " + esc(g.title || "Video") + (g.main ? " ⭐ main" : "")) + "</div>" +
+        (g.kind === "video" ? (g.main ? "" : '<button type="button" onclick="galMain(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">⭐ main</button>') + '<button type="button" onclick="galTitle(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">✎</button>' : "") +
+        '<button type="button" onclick="galDel(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">🗑</button></div>';
+      const all = galVideos().concat(galPhotos());
+      body.innerHTML = '<p class="text-xs text-slate-500">Photo apne phone/computer se upload karein (apne aap chhoti ho jaati hai). Video ke liye YouTube (Unlisted) ka link dein.</p>' +
+        '<div class="flex flex-wrap gap-2">' + b("document.getElementById('galFile').click()", "📷 Photo add karo", "bg-emerald-600 hover:bg-emerald-700 text-white") + b("galAddVideo()", "🎬 YouTube video add karo", "bg-slate-900 text-white") + "</div>" +
+        '<input id="galFile" type="file" accept="image/*" multiple class="hidden" onchange="galAdd(this)" />' +
+        (galBusy ? '<p class="text-xs font-bold text-amber-700">' + esc(galBusy) + "</p>" : "") +
+        '<div class="space-y-2">' + (all.length ? all.map(row).join("") : '<p class="text-xs text-slate-500">Abhi kuch nahi hai.</p>') + "</div>";
+    }
+    window.openGalleryModal = () => { openModal("galleryModal"); renderGalleryModal(); };
 
     function initApp() {
       loadLocalState();
