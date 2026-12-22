@@ -73,7 +73,7 @@
         <button onclick="openEditMenuModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white transition">
           Edit Menu
         </button>
-        <button onclick="openGalleryModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white transition">📸 Gallery</button>
+        <button onclick="openAdminPanel()" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-950 shadow" style="background:linear-gradient(90deg,#34d399,#fbbf24)">🛠️ Admin Panel</button>
         <button onclick="saveNow()" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow transition">💾 Save</button>
         <button onclick="exitAdminMode()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-semibold text-white transition">Logout</button>
       </div>
@@ -561,14 +561,18 @@
     </div>
   </div>
 
-  <!-- Gallery Manager Modal (photo / video add & delete) -->
-  <div id="galleryModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-        <h3 class="text-lg font-bold text-slate-900">📸 Picnic Memories: Photo / Video</h3>
-        <button onclick="closeModal('galleryModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
+  <!-- Floating Admin Panel button (admin only) -->
+  <button id="adminFab" type="button" onclick="openAdminPanel()" class="hidden fixed bottom-5 right-4 z-40 px-4 py-3 rounded-full text-slate-950 font-extrabold text-sm shadow-xl" style="background:linear-gradient(90deg,#34d399,#fbbf24)">🛠️ Admin Panel</button>
+
+  <!-- Admin Panel Modal (gallery, sections, look, backup) -->
+  <div id="adminPanelModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200">
+        <h3 class="text-lg font-extrabold text-slate-900">🛠️ Admin Panel</h3>
+        <button onclick="closeModal('adminPanelModal')" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
       </div>
-      <div id="galleryModalBody" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+      <div id="apTabs" class="flex gap-1.5 px-4 pt-3 overflow-x-auto"></div>
+      <div id="adminPanelBody" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
     </div>
   </div>
 
@@ -980,7 +984,7 @@
       renderMenu();
       syncAdminUI();
       renderGallery();
-      renderGalleryModal();
+      renderPanel();
     }
 
     function handleAdminTriggerClick() {
@@ -1300,9 +1304,11 @@
     window.saveMenuEdits = saveMenuEdits;
     window.closeModal = closeModal;
 
-    /* ===== Picnic Memories: photos + YouTube videos (stored in Firestore: gallery / galleryFull) ===== */
-    let GAL = [], galErr = "", galBusy = "", galSig = "", galCur = [], galIdx = 0, galUnsub = null;
+    /* ===== Picnic Memories + Admin Panel (gallery / sections / look / backup) ===== */
+    let GAL = [], CFG = { hidden: [], order: [], look: {} }, galErr = "", galBusy = "", galSig = "", galCur = [], galIdx = 0, galUnsub = null, apTab = "gallery", bgSrc = "";
     const galFull = {};
+    const SECS = [["memories-section", "📸 Picnic Memories"], ["summary-section", "📊 Collection Summary"], ["spot-section", "📍 Destination & Route"], ["upcoming-events", "📅 Upcoming Events"], ["olasuni-section", "⛰️ Olasuni Hill + Parallax Photos"], ["members-wrap", "👥 Members & Pay QR"], ["menu-section", "🍽️ Feast Menu"]];
+    const NAVHIDE = { "summary-section": ["summary-section"], "spot-section": ["spot-section"], "members-wrap": ["members-section", "pay-section"], "menu-section": ["menu-section"], "memories-section": ["memories-section"] };
     const galDb = () => cloudDocRef && cloudDocRef.firestore;
     const galCan = () => Boolean(state.isAdmin && cloudDocRef && auth && auth.currentUser);
     const ytId = u => { const m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(u || ""); return m ? m[1] : null; };
@@ -1316,23 +1322,85 @@
     function startGallery() {
       const db = galDb(); if (!db || galUnsub) return;
       galUnsub = fb.onSnapshot(fb.collection(db, "gallery"),
-        snap => { GAL = snap.docs.map(d => ({ id: d.id, ...d.data() })); galErr = ""; renderGallery(); renderGalleryModal(); },
+        snap => {
+          const all = snap.docs.map(d => ({ id: d.id, ...d.data() })), c = all.find(x => x.id === "_config");
+          CFG = { hidden: [], order: [], look: {}, ...(c || {}) }; GAL = all.filter(x => x.id !== "_config"); galErr = "";
+          renderGallery(); applyLayout(); applyLook(); renderPanel();
+        },
         err => { galErr = err.code || "error"; galSig = ""; renderGallery(); });
     }
 
+    /* ---- sections: hide / reorder ---- */
+    function tagSecs() {
+      const main = document.querySelector("main"), mem = document.getElementById("members-section");
+      if (mem && mem.parentElement && mem.parentElement.parentElement === main) mem.parentElement.dataset.sec = "members-wrap";
+      SECS.forEach(([id]) => { const e = document.getElementById(id); if (e && e.parentElement === main) e.dataset.sec = id; });
+    }
+    function secOrder() { const valid = SECS.map(s => s[0]); const o = (CFG.order || []).filter((x, i, a) => valid.includes(x) && a.indexOf(x) === i); valid.forEach(v => { if (!o.includes(v)) o.push(v); }); return o; }
+    function applyLayout() {
+      const main = document.querySelector("main"); if (!main) return; tagSecs();
+      const order = secOrder(), cur = [...main.children].map(e => e.dataset.sec).filter(Boolean);
+      if (cur.join() !== order.filter(id => main.querySelector(':scope > [data-sec="' + id + '"]')).join()) order.forEach(id => { const e = main.querySelector(':scope > [data-sec="' + id + '"]'); if (e) main.appendChild(e); });
+      const hid = new Set(CFG.hidden || []);
+      order.forEach(id => {
+        const e = main.querySelector(':scope > [data-sec="' + id + '"]'); if (!e) return; const h = hid.has(id);
+        e.style.display = h && !state.isAdmin ? "none" : ""; e.style.opacity = h && state.isAdmin ? "0.45" : ""; e.style.outline = h && state.isAdmin ? "2px dashed #f59e0b" : "";
+        (NAVHIDE[id] || []).forEach(t => document.querySelectorAll('a[href="#' + t + '"]').forEach(a => { a.style.display = h ? "none" : ""; }));
+      });
+      const nl = document.getElementById("navMemories"); if (nl) nl.style.display = (GAL.length && !hid.has("memories-section")) ? "" : "none";
+    }
+    async function saveCfg() {
+      if (!galCan()) return showToast("Pehle admin login karein");
+      try { await fb.setDoc(fb.doc(galDb(), "gallery", "_config"), { kind: "config", hidden: CFG.hidden || [], order: CFG.order || [], look: CFG.look || {}, at: Date.now() }); }
+      catch (e) { showToast("Save nahi hua: " + (e.code || "")); }
+    }
+    window.apToggle = id => { const h = CFG.hidden = [...(CFG.hidden || [])], i = h.indexOf(id); if (i >= 0) h.splice(i, 1); else h.push(id); applyLayout(); renderPanel(); saveCfg(); };
+    window.apMove = (id, d) => { const o = CFG.order = secOrder(), i = o.indexOf(id), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; applyLayout(); renderPanel(); saveCfg(); };
+    window.apResetLayout = () => { if (!confirm("Sections ki jagah aur hide/show reset karein?")) return; CFG.order = []; CFG.hidden = []; applyLayout(); renderPanel(); saveCfg(); };
+
+    /* ---- look: card style, font, background photo ---- */
+    const FONTS = { serif: "Georgia,'Times New Roman',serif", round: "ui-rounded,'Nunito','Segoe UI',system-ui,sans-serif", mono: "ui-monospace,Menlo,Consolas,monospace" };
+    function applyLook() {
+      const L = CFG.look || {}; let st = document.getElementById("lookStyle");
+      if (!st) { st = document.createElement("style"); st.id = "lookStyle"; document.head.appendChild(st); }
+      let css = "";
+      if (L.card === "sharp") css += "main .rounded-2xl,main .rounded-3xl{border-radius:6px!important}";
+      if (L.card === "pill") css += "main .rounded-3xl{border-radius:2.25rem!important}main .rounded-2xl{border-radius:1.5rem!important}";
+      if (L.card === "flat") css += "main .shadow-sm,main .shadow-lg,main .shadow-md,main .shadow-xl{box-shadow:none!important}";
+      if (L.card === "glass") css += "main .bg-white{background-color:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}";
+      if (FONTS[L.font]) css += "body{font-family:" + FONTS[L.font] + "!important}";
+      if (L.bg === "photo") {
+        if (bgSrc) { const w = Math.min(95, Math.max(0, Number(L.wash == null ? 60 : L.wash))) / 100; css += 'body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(248,250,252,' + w + '),rgba(248,250,252,' + w + ')),url("' + bgSrc + '") center/cover no-repeat}'; }
+        else if (galDb()) fb.getDoc(fb.doc(galDb(), "galleryFull", "_bg")).then(s => { if (s.exists() && s.data().src) { bgSrc = s.data().src; applyLook(); } }).catch(() => {});
+      }
+      st.textContent = css;
+    }
+    window.apLook = (k, v) => { CFG.look = { ...(CFG.look || {}), [k]: v }; applyLook(); renderPanel(); saveCfg(); };
+    window.apWash = v => { CFG.look = { ...(CFG.look || {}), wash: Number(v) }; applyLook(); };
+    window.apWashDone = () => { renderPanel(); saveCfg(); };
+    window.apBgUpload = async inp => {
+      const f = inp.files[0]; inp.value = ""; if (!f || !f.type.startsWith("image/")) return;
+      if (!galCan()) return showToast("Pehle admin login karein");
+      try { const im = await galLoad(f); const src = galScale(im, 1400, .7, 450000); await fb.setDoc(fb.doc(galDb(), "galleryFull", "_bg"), { src }); bgSrc = src; CFG.look = { ...(CFG.look || {}), bg: "photo" }; applyLook(); renderPanel(); saveCfg(); showToast("Background photo lag gayi ✓"); }
+      catch (e) { showToast("Photo nahi lagi: " + (e.code || e.message || "")); }
+    };
+
+    /* ---- public gallery ---- */
     function renderGallery() {
+      const fab = document.getElementById("adminFab"); if (fab) fab.classList.toggle("hidden", !state.isAdmin);
       const sec = document.getElementById("memories-section"); if (!sec) return;
+      if (!document.getElementById("navMemories")) { const a0 = document.querySelector('a[href="#summary-section"]'); if (a0) { const a = a0.cloneNode(true); a.id = "navMemories"; a.setAttribute("href", "#memories-section"); a.textContent = "📸 Memories"; a0.parentElement.insertBefore(a, a0); } }
       const adm = state.isAdmin, ph = galPhotos(), vs = galVideos(), mv = galMainVideo(), others = vs.filter(v => !mv || v.id !== mv.id);
-      sec.classList.toggle("hidden", !GAL.length && !adm);
+      sec.classList.toggle("hidden", !GAL.length && !adm); applyLayout();
       const sig = JSON.stringify([ph.map(p => p.id), vs.map(v => [v.id, v.title, !!v.main]), adm, galErr]);
       if (sig === galSig) return; galSig = sig;
       let h = '<div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📸 Picnic Memories</h2><p class="text-xs text-slate-500">Feast, masti aur yaadein</p></div>' +
-        (adm ? '<button type="button" onclick="openGalleryModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Photo / Video add karo</button>' : "") + "</div>";
+        (adm ? '<button type="button" onclick="openAdminPanel(\'gallery\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Photo / Video add karo</button>' : "") + "</div>";
       if (galErr) h += '<p class="text-xs font-bold text-rose-600">Gallery load nahi hui (' + esc(galErr) + "). Firestore rules mein gallery wale rules publish karein.</p>";
       if (!GAL.length && adm && !galErr) h += '<div class="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">Abhi kuch nahi hai. Upar "+ Photo / Video add karo" dabaiye.</div>';
       if (mv) h += '<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black cursor-pointer" onclick="galPlay(this,\'' + esc(mv.yt) + '\')"><img src="' + ytThumb(esc(mv.yt)) + '" alt="" loading="lazy" class="w-full h-full object-cover" />' + playBadge + galCap(mv.title, true) + "</div>";
       if (others.length) h += '<div class="flex gap-3 overflow-x-auto pb-1">' + others.map(v => '<button type="button" onclick="galOpenVideo(\'' + esc(v.yt) + '\')" class="relative shrink-0 w-48 aspect-video rounded-xl overflow-hidden bg-black"><img src="' + ytThumb(esc(v.yt)) + '" alt="" loading="lazy" class="w-full h-full object-cover" />' + playBadge + galCap(v.title, false) + "</button>").join("") + "</div>";
-      if (ph.length) h += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">' + ph.map((p, i) => '<button type="button" onclick="galOpen(' + i + ')" class="aspect-square rounded-xl overflow-hidden bg-slate-100"><img src="' + esc(p.thumb) + '" alt="Picnic photo ' + (i + 1) + '" loading="lazy" class="w-full h-full object-cover" /></button>').join("") + "</div>";
+      if (ph.length) h += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">' + ph.map((p, i) => '<button type="button" onclick="galOpen(' + i + ')" class="aspect-square rounded-xl overflow-hidden bg-slate-100"><img src="' + esc(p.thumb) + '" alt="' + esc(p.cap || "Picnic photo " + (i + 1)) + '" loading="lazy" class="w-full h-full object-cover" /></button>').join("") + "</div>";
       sec.innerHTML = h;
     }
 
@@ -1344,7 +1412,7 @@
       d.innerHTML = '<button type="button" onclick="galClose()" style="position:absolute;top:10px;right:14px;color:#fff;font-size:34px;line-height:1;background:none;border:0;z-index:2">&times;</button>' +
         '<button type="button" id="lbxPrev" onclick="galNav(-1)" style="position:absolute;left:6px;top:50%;color:#fff;font-size:38px;background:none;border:0;z-index:2;padding:10px">‹</button>' +
         '<button type="button" id="lbxNext" onclick="galNav(1)" style="position:absolute;right:6px;top:50%;color:#fff;font-size:38px;background:none;border:0;z-index:2;padding:10px">›</button>' +
-        '<div id="lbxBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div><div id="lbxCount" style="position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#cbd5e1;font:600 12px Inter,system-ui,sans-serif"></div>';
+        '<div id="lbxBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div><div id="lbxCount" style="position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#cbd5e1;font:600 12px Inter,system-ui,sans-serif;padding:0 40px"></div>';
       let x0 = null;
       d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
       d.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) galNav(dx < 0 ? 1 : -1); }, { passive: true });
@@ -1355,7 +1423,7 @@
     async function galShowPhoto() {
       const p = galCur[galIdx]; if (!p) return; const body = document.getElementById("lbxBody");
       body.innerHTML = '<img id="lbxImg" src="' + esc(galFull[p.id] || p.thumb) + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain;' + (galFull[p.id] ? "" : "filter:blur(3px);") + '" />';
-      document.getElementById("lbxCount").textContent = (galIdx + 1) + " / " + galCur.length;
+      document.getElementById("lbxCount").textContent = (p.cap ? p.cap + "  •  " : "") + (galIdx + 1) + " / " + galCur.length;
       document.getElementById("lbxPrev").style.display = document.getElementById("lbxNext").style.display = galCur.length > 1 ? "" : "none";
       if (!galFull[p.id] && galDb()) {
         try { const s = await fb.getDoc(fb.doc(galDb(), "galleryFull", p.id)); if (s.exists()) { galFull[p.id] = s.data().src; if (galCur[galIdx] && galCur[galIdx].id === p.id) galShowPhoto(); } } catch (e) {}
@@ -1371,7 +1439,7 @@
     window.galClose = () => { const d = document.getElementById("lbx"); if (d) { d.style.display = "none"; document.getElementById("lbxBody").innerHTML = ""; } };
     window.galPlay = (el, yt) => { el.onclick = null; el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:0"></iframe>'; };
 
-    /* admin: add / delete */
+    /* ---- admin: add / delete ---- */
     const galLoad = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("image padh nahi payi")); }; im.src = u; });
     function galScale(im, max, q, limit) {
       const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
@@ -1385,7 +1453,7 @@
       if (!galCan()) return showToast("Pehle admin login karein");
       let ok = 0;
       for (let n = 0; n < files.length; n++) {
-        galBusy = "Photo " + (n + 1) + "/" + files.length + " upload ho rahi hai…"; renderGalleryModal();
+        galBusy = "Photo " + (n + 1) + "/" + files.length + " upload ho rahi hai…"; renderPanel();
         try {
           const im = await galLoad(files[n]), id = fb.doc(fb.collection(galDb(), "gallery")).id;
           await fb.setDoc(fb.doc(galDb(), "galleryFull", id), { src: galScale(im, 1280, .74, 450000) });
@@ -1393,7 +1461,7 @@
           ok++;
         } catch (e) { showToast("Photo " + (n + 1) + " nahi gayi: " + (e.code || e.message || "")); }
       }
-      galBusy = ""; renderGalleryModal(); if (ok) showToast(ok + " photo upload ho gayi ✓");
+      galBusy = ""; renderPanel(); if (ok) showToast(ok + " photo upload ho gayi ✓");
     };
     window.galAddVideo = async () => {
       if (!galCan()) return showToast("Pehle admin login karein");
@@ -1417,27 +1485,78 @@
       catch (e) { showToast("Nahi hua: " + (e.code || "")); }
     };
     window.galTitle = async id => {
-      const v = GAL.find(g => g.id === id); if (!v) return; const t = prompt("Video ka title:", v.title || ""); if (t === null) return;
-      try { await fb.updateDoc(fb.doc(galDb(), "gallery", id), { title: t.trim().slice(0, 80) }); } catch (e) { showToast("Nahi hua: " + (e.code || "")); }
+      const v = GAL.find(g => g.id === id); if (!v) return; const isV = v.kind === "video";
+      const t = prompt(isV ? "Video ka title:" : "Photo ka caption:", (isV ? v.title : v.cap) || ""); if (t === null) return;
+      try { await fb.updateDoc(fb.doc(galDb(), "gallery", id), isV ? { title: t.trim().slice(0, 80) } : { cap: t.trim().slice(0, 120) }); } catch (e) { showToast("Nahi hua: " + (e.code || "")); }
     };
-    function renderGalleryModal() {
-      const body = document.getElementById("galleryModalBody"), modal = document.getElementById("galleryModal");
-      if (!body || !modal || modal.classList.contains("hidden")) return;
-      if (!galCan()) { body.innerHTML = '<p class="text-xs text-slate-600">Gallery badalne ke liye admin login chahiye (internet se judna zaroori hai).</p>'; return; }
-      const b = (js, l, c) => '<button type="button" onclick="' + js + '" class="px-3 py-2 rounded-xl text-xs font-bold ' + c + '">' + l + "</button>";
-      const row = g => '<div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">' +
-        (g.kind === "photo" ? '<img src="' + esc(g.thumb) + '" alt="" class="w-12 h-12 rounded-lg object-cover" />' : '<img src="' + ytThumb(esc(g.yt)) + '" alt="" class="w-16 h-12 rounded-lg object-cover bg-black" />') +
-        '<div class="flex-1 text-xs font-bold text-slate-800 truncate">' + (g.kind === "photo" ? "📷 Photo" : "🎬 " + esc(g.title || "Video") + (g.main ? " ⭐ main" : "")) + "</div>" +
-        (g.kind === "video" ? (g.main ? "" : '<button type="button" onclick="galMain(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">⭐ main</button>') + '<button type="button" onclick="galTitle(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">✎</button>' : "") +
-        '<button type="button" onclick="galDel(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">🗑</button></div>';
-      const all = galVideos().concat(galPhotos());
-      body.innerHTML = '<p class="text-xs text-slate-500">Photo apne phone/computer se upload karein (apne aap chhoti ho jaati hai). Video ke liye YouTube (Unlisted) ka link dein.</p>' +
-        '<div class="flex flex-wrap gap-2">' + b("document.getElementById('galFile').click()", "📷 Photo add karo", "bg-emerald-600 hover:bg-emerald-700 text-white") + b("galAddVideo()", "🎬 YouTube video add karo", "bg-slate-900 text-white") + "</div>" +
-        '<input id="galFile" type="file" accept="image/*" multiple class="hidden" onchange="galAdd(this)" />' +
-        (galBusy ? '<p class="text-xs font-bold text-amber-700">' + esc(galBusy) + "</p>" : "") +
-        '<div class="space-y-2">' + (all.length ? all.map(row).join("") : '<p class="text-xs text-slate-500">Abhi kuch nahi hai.</p>') + "</div>";
+
+    /* ---- backup / restore ---- */
+    window.apBackup = () => {
+      const blob = new Blob([JSON.stringify({ version: DATA_VERSION, members: state.members, menu: state.menu, savedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "picnic-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    window.apRestore = inp => {
+      const f = inp.files[0]; inp.value = ""; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const d = JSON.parse(rd.result);
+          if (!Array.isArray(d.members) || !d.members.every(m => m && typeof m.name === "string")) throw new Error("members sahi nahi");
+          if (!confirm(d.members.length + " members wala backup restore karein? Abhi ka data badal jayega.")) return;
+          state.members = d.members; if (Array.isArray(d.menu) && d.menu.length) state.menu = d.menu;
+          refreshAll(); persistState("Backup restore ho gaya");
+        } catch (e) { showToast("Ye backup file sahi nahi lagti"); }
+      };
+      rd.readAsText(f);
+    };
+
+    /* ---- Admin Panel UI ---- */
+    const apChip = (on, js, label) => '<button type="button" onclick="' + js + '" class="px-3 py-1.5 rounded-xl text-xs font-bold ' + (on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-800") + '">' + label + "</button>";
+    const apBtn = (js, label, c) => '<button type="button" onclick="' + js + '" class="px-3 py-2 rounded-xl text-xs font-bold ' + (c || "bg-slate-100 hover:bg-slate-200 text-slate-800") + '">' + label + "</button>";
+    const apLbl = t => '<div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 pt-1">' + t + "</div>";
+    function panelHtml() {
+      if (!galCan()) return '<p class="text-xs text-slate-600">Admin Panel chalane ke liye admin login chahiye aur internet se judna zaroori hai.</p>';
+      const L = CFG.look || {};
+      if (apTab === "gallery") {
+        const row = g => '<div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">' +
+          (g.kind === "photo" ? '<img src="' + esc(g.thumb) + '" alt="" class="w-12 h-12 rounded-lg object-cover" />' : '<img src="' + ytThumb(esc(g.yt)) + '" alt="" class="w-16 h-12 rounded-lg object-cover bg-black" />') +
+          '<div class="flex-1 text-xs font-bold text-slate-800 truncate">' + (g.kind === "photo" ? "📷 " + esc(g.cap || "Photo") : "🎬 " + esc(g.title || "Video") + (g.main ? " ⭐ main" : "")) + "</div>" +
+          (g.kind === "video" && !g.main ? '<button type="button" onclick="galMain(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">⭐ main</button>' : "") +
+          '<button type="button" onclick="galTitle(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">✎</button>' +
+          '<button type="button" onclick="galDel(\'' + g.id + '\')" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">🗑</button></div>';
+        const all = galVideos().concat(galPhotos());
+        return '<p class="text-xs text-slate-500">Photo apne phone/computer se upload karein (apne aap chhoti ho jaati hai). Video ke liye YouTube (Unlisted) ka link dein. ✎ se caption/title badlein.</p>' +
+          '<div class="flex flex-wrap gap-2">' + apBtn("document.getElementById('galFile').click()", "📷 Photo add karo", "bg-emerald-600 hover:bg-emerald-700 text-white") + apBtn("galAddVideo()", "🎬 YouTube video add karo", "bg-slate-900 text-white") + "</div>" +
+          '<input id="galFile" type="file" accept="image/*" multiple class="hidden" onchange="galAdd(this)" />' +
+          (galBusy ? '<p class="text-xs font-bold text-amber-700">' + esc(galBusy) + "</p>" : "") +
+          '<div class="space-y-2">' + (all.length ? all.map(row).join("") : '<p class="text-xs text-slate-500">Abhi kuch nahi hai.</p>') + "</div>";
+      }
+      if (apTab === "sections") {
+        const order = secOrder(), hid = new Set(CFG.hidden || []);
+        return '<p class="text-xs text-slate-500">↑↓ se section ki jagah badlo. 👁 se dikhao ya chhupao (chhupa hua sirf aapko dhundhla dikhta hai). Sabke phone par turant lagu hota hai.</p>' +
+          order.map((id, i) => '<div class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200"><button type="button" onclick="apMove(\'' + id + '\',-1)" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" onclick="apMove(\'' + id + '\',1)" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold"' + (i === order.length - 1 ? " disabled" : "") + '>↓</button><span class="flex-1 text-sm font-bold text-slate-900">' + (SECS.find(s => s[0] === id) || [0, id])[1] + "</span>" + apChip(!hid.has(id), "apToggle('" + id + "')", hid.has(id) ? "🚫 Chhupa hai" : "👁 Dikh raha") + "</div>").join("") +
+          '<div class="pt-1">' + apBtn("apResetLayout()", "↺ Reset") + "</div>";
+      }
+      if (apTab === "look") {
+        return apLbl("🃏 Card style") + '<div class="flex flex-wrap gap-2">' + [["", "Normal"], ["sharp", "Sharp"], ["pill", "Extra Round"], ["glass", "Glass"], ["flat", "Flat"]].map(([k, n]) => apChip((L.card || "") === k, "apLook('card','" + k + "')", n)).join("") + "</div>" +
+          apLbl("🔤 Font") + '<div class="flex flex-wrap gap-2">' + [["", "Inter"], ["serif", "Serif"], ["round", "Rounded"], ["mono", "Mono"]].map(([k, n]) => apChip((L.font || "") === k, "apLook('font','" + k + "')", n)).join("") + "</div>" +
+          apLbl("🖼️ Page background photo") + '<div class="flex flex-wrap gap-2">' + apBtn("document.getElementById('apBgFile').click()", L.bg === "photo" ? "🔄 Photo badlo" : "📷 Photo lagao", "bg-emerald-600 hover:bg-emerald-700 text-white") + (L.bg === "photo" ? apBtn("apLook('bg','none')", "✕ Hatao", "bg-rose-100 text-rose-700") : "") + "</div>" +
+          '<input id="apBgFile" type="file" accept="image/*" class="hidden" onchange="apBgUpload(this)" />' +
+          (L.bg === "photo" ? '<div class="space-y-1"><div class="text-xs text-slate-500">Photo par safed parda: ' + (L.wash == null ? 60 : L.wash) + '%</div><input type="range" min="0" max="95" value="' + (L.wash == null ? 60 : L.wash) + '" oninput="apWash(this.value)" onchange="apWashDone()" class="w-full" /></div>' : "") +
+          '<div class="pt-1">' + apBtn("CFG.look={};applyLook();renderPanel();saveCfg()", "↺ Look reset") + "</div>";
+      }
+      return apLbl("☁️ Cloud") + '<p class="text-xs text-slate-600">✅ Judaa hai • Admin: ' + esc(auth.currentUser.email || "") + "</p>" +
+        apLbl("💾 Backup") + '<p class="text-xs text-slate-500">Members aur menu ka backup file computer/phone mein save hota hai.</p><div class="flex flex-wrap gap-2">' + apBtn("apBackup()", "⬇ Backup download", "bg-sky-600 text-white") + apBtn("document.getElementById('apRestoreFile').click()", "⬆ Backup restore", "bg-indigo-600 text-white") + "</div>" +
+        '<input id="apRestoreFile" type="file" accept="application/json,.json" class="hidden" onchange="apRestore(this)" />' +
+        apLbl("🚪 Session") + "<div>" + apBtn("closeModal('adminPanelModal');exitAdminMode()", "Logout", "bg-slate-900 text-white") + "</div>";
     }
-    window.openGalleryModal = () => { openModal("galleryModal"); renderGalleryModal(); };
+    function renderPanel() {
+      const modal = document.getElementById("adminPanelModal"); if (!modal || modal.classList.contains("hidden")) return;
+      document.getElementById("apTabs").innerHTML = [["gallery", "📸 Gallery"], ["sections", "🧩 Sections"], ["look", "🎨 Look"], ["data", "💾 Backup & Logout"]].map(([k, n]) => apChip(apTab === k, "apSetTab('" + k + "')", n)).join("");
+      document.getElementById("adminPanelBody").innerHTML = panelHtml();
+    }
+    window.apSetTab = k => { apTab = k; renderPanel(); };
+    window.openAdminPanel = tab => { if (typeof tab === "string") apTab = tab; openModal("adminPanelModal"); renderPanel(); };
 
     function initApp() {
       loadLocalState();
